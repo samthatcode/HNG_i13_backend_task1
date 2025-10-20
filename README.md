@@ -1,206 +1,202 @@
-# Laravel 11 with a Docker PHP Image
+````markdown
+# String Analyzer API - HNG i13 Stage 1 Backend Task
 
-A demo repo for deploying a Laravel PHP application on [Render](https://render.com) using Docker. You can follow the getting started tutorial [here](https://render.com/docs/deploy-php-laravel-docker).
+RESTful API built with Laravel 11 for analyzing strings and computing properties. Deployed on Render at:
 
-## Deployment
+[https://hng-i13-backend-task1.onrender.com/api/](https://hng-i13-backend-task1.onrender.com/api/)
 
-1. [Create](https://dashboard.render.com/new/database) a new PostgreSQL database on Render and copy the internal DB URL to use below.
+## Features
 
-2. Fork this repo to your own GitHub account.
+-   **POST /strings**: Create/analyze a string.
+-   **GET /strings/{string_value}**: Retrieve a string.
+-   **GET /strings**: List strings with filters.
+-   **GET /strings/filter-by-natural-language**: Filter using natural language queries.
+-   **DELETE /strings/{string_value}**: Delete a string.
 
-3. Create a new **Web Service** on Render, and give Render's GitHub app permission to access your new repo.
+Computes: `length`, `is_palindrome`, `unique_characters`, `word_count`, `sha256_hash`, `character_frequency_map`.
 
-4. Select `Docker` for the environment, and add the following environment variable under the _Advanced_ section:
+## Technologies
 
-    | Key             | Value                                                             |
-    | --------------- | ----------------------------------------------------------------- |
-    | `APP_KEY`       | Copy the output of `php artisan key:generate --show`              |
-    | `DATABASE_URL`  | The **internal database url** for the database you created above. |
-    | `DB_CONNECTION` | `pgsql`                                                           |
+-   Framework: Laravel 11
+-   Language: PHP 8.3
+-   Database: PostgreSQL/MySQL
+-   Hosting: Render (Docker)
 
-Certainly! Here's a comprehensive README tailored for your Laravel-based API project hosted on Render:
+## API Endpoints
 
----
+### 1. POST /strings
 
-# 🐾 HNG i13 Stage 0 – Dynamic Profile API
+-   **URL**: `https://hng-i13-backend-task1.onrender.com/api/strings`
+-   **Method**: POST
+-   **Headers**: `Content-Type: application/json`, `Accept: application/json`
+-   **Body**:
+    ```json
+    { "value": "racecar" }
+    ```
+````
 
-Welcome to my submission for HNG i13 Stage 0! This project showcases a simple Laravel-based API endpoint that returns my profile information along with a dynamic cat fact fetched from an external API.
-
-## 📍 Live Endpoint
-
-You can access the live API endpoint here:
-
-👉 [https://hng-13-stage0.onrender.com/api/me](https://hng-13-stage0.onrender.com/api/me)
-
-## 🛠️ Technologies Used
-
--   **Backend Framework**: Laravel 11
--   **Containerization**: Docker
--   **Hosting Platform**: Render
--   **External API**: Cat Facts API ([https://catfact.ninja/fact](https://catfact.ninja/fact))
--   **Programming Language**: PHP
-
-## 🧩 API Endpoint
-
-### `GET /api/me`
-
-#### Response
-
-```json
-{
-    "status": "success",
-    "user": {
-        "email": "youremail@example.com",
-        "name": "Your Full Name",
-        "stack": "Laravel/PHP"
-    },
-    "timestamp": "2025-10-18T12:45:32.567Z",
-    "fact": "Cats sleep for 70% of their lives."
-}
-```
-
-#### Fields
-
--   **status**: Always `"success"`.
--   **user**: Object containing:
-
-    -   **email**: Your personal email address.
-    -   **name**: Your full name.
-    -   **stack**: Your backend technology stack (e.g., "Laravel/PHP").
-
--   **timestamp**: Current UTC time in ISO 8601 format.
--   **fact**: A random cat fact fetched from the Cat Facts API.
-
-## 🚀 Deployment Guide
-
-### 1. Fork the Example Repository
-
-Start by forking the official Render example repository:
-
-👉 [https://github.com/render-examples/php-laravel-docker](https://github.com/render-examples/php-laravel-docker)
-
-### 2. Clone Your Fork Locally
-
-Clone your forked repository to your local machine:
-
-```bash
-git clone https://github.com/yourusername/php-laravel-docker.git
-cd php-laravel-docker
-```
-
-### 3. Implement the `/api/me` Endpoint
-
-Edit the `routes/api.php` file to include the following route:
-
-```php
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Carbon;
-
-Route::get('/me', function () {
-    try {
-        $response = Http::timeout(5)->get('https://catfact.ninja/fact');
-        $catFact = $response->successful()
-            ? $response->json('fact')
-            : 'Could not fetch cat fact at the moment.';
-    } catch (\Exception $e) {
-        $catFact = 'Error fetching cat fact: ' . $e->getMessage();
-    }
-
-    return response()->json([
-        'status' => 'success',
-        'user' => [
-            'email' => 'youremail@example.com',
-            'name' => 'Your Full Name',
-            'stack' => 'Laravel/PHP',
-        ],
-        'timestamp' => Carbon::now('UTC')->toISOString(),
-        'fact' => $catFact,
-    ]);
-});
-```
-
-### 4. Force HTTPS in Production
-
-To ensure all URLs use HTTPS in the production environment, update the `AppServiceProvider`:
-
-```php
-namespace App\Providers;
-
-use Illuminate\Routing\UrlGenerator;
-use Illuminate\Support\ServiceProvider;
-
-class AppServiceProvider extends ServiceProvider
-{
-    public function boot(UrlGenerator $url)
+-   **Success** (201):
+    ```json
     {
-        if (env('APP_ENV') === 'production') {
-            $url->forceScheme('https');
+        "id": "<sha256>",
+        "value": "racecar",
+        "properties": {
+            "length": 7,
+            "is_palindrome": true,
+            "unique_characters": 4,
+            "word_count": 1,
+            "sha256_hash": "<sha256>",
+            "character_frequency_map": { "r": 2, "a": 2, "c": 2, "e": 1 }
+        },
+        "created_at": "2025-10-20T18:26:00Z"
+    }
+    ```
+-   **Errors**: 409 (duplicate), 400 (missing value), 422 (invalid value)
+
+### 2. GET /strings/{string_value}
+
+-   **URL**: `https://hng-i13-backend-task1.onrender.com/api/strings/racecar`
+-   **Method**: GET
+-   **Headers**: `Accept: application/json`
+-   **Success** (200): Same as POST response
+-   **Error**: 404 (`{"error": "String not found"}`)
+
+### 3. GET /strings
+
+-   **URL**: `https://hng-i13-backend-task1.onrender.com/api/strings?is_palindrome=true&min_length=3`
+-   **Method**: GET
+-   **Headers**: `Accept: application/json`
+-   **Params**: `is_palindrome`, `min_length`, `max_length`, `word_count`, `contains_character`
+-   **Success** (200):
+    ```json
+    {
+        "data": [{"id": "<sha256>", "value": "racecar", "properties": {...}, "created_at": "..."}],
+        "count": 1,
+        "filters_applied": {"is_palindrome": "true", "min_length": "3"}
+    }
+    ```
+-   **Error**: 400 (invalid params)
+
+### 4. GET /strings/filter-by-natural-language
+
+-   **URL**: `https://hng-i13-backend-task1.onrender.com/api/strings/filter-by-natural-language?query=single%20word%20palindromic%20strings`
+-   **Method**: GET
+-   **Headers**: `Accept: application/json`
+-   **Params**: `query` (e.g., "single word palindromic strings")
+-   **Success** (200):
+    ```json
+    {
+        "data": [{"id": "<sha256>", "value": "racecar", "properties": {...}, "created_at": "..."}],
+        "count": 1,
+        "interpreted_query": {
+            "original": "single word palindromic strings",
+            "parsed_filters": {"word_count": 1, "is_palindrome": true}
         }
     }
-}
-```
+    ```
+-   **Errors**: 400 (invalid/missing query), 422 (conflicting filters)
 
-### 5. Generate the Application Key
+### 5. DELETE /strings/{string_value}
 
-Run the following command to generate the application key:
+-   **URL**: `https://hng-i13-backend-task1.onrender.com/api/strings/racecar`
+-   **Method**: DELETE
+-   **Headers**: `Accept: application/json`
+-   **Success** (204): Empty body
+-   **Error**: 404 (`{"error": "String not found"}`)
 
-```bash
-php artisan key:generate --show
-```
+## Setup (Local)
 
-Copy the generated key for use in the next step.
+### Prerequisites
 
-### 6. Deploy to Render
+-   PHP >= 8.3
+-   Composer
+-   PostgreSQL/MySQL
+-   Docker (optional)
+-   Git
 
-1. Go to [Render](https://render.com) and create a new Web Service.
+### Steps
 
-2. Connect your GitHub account and select the forked repository.
+1. **Clone**:
+    ```bash
+    git clone https://github.com/samthatcode/HNG_i13_backend_task1.git
+    cd HNG_i13_backend_task1
+    ```
+2. **Install**:
+    ```bash
+    composer install
+    ```
+3. **Environment**:
+    ```bash
+    cp .env.example .env
+    ```
+    Edit `.env`:
+    ```env
+    APP_URL=http://localhost:8000
+    DB_CONNECTION=pgsql
+    DB_HOST=127.0.0.1
+    DB_PORT=5432
+    DB_DATABASE=your_database
+    DB_USERNAME=your_username
+    DB_PASSWORD=your_password
+    ```
+4. **Key**:
+    ```bash
+    php artisan key:generate
+    ```
+5. **Migrate**:
+    ```bash
+    php artisan migrate
+    ```
+6. **Run**:
+    ```bash
+    php artisan serve
+    ```
 
-3. Choose Docker as the runtime.
+## Dependencies
 
-4. Under "Environment Variables", add the following:
+-   PHP 8.3+
+-   Laravel 11.x
+-   PostgreSQL/MySQL
+-   Composer: `illuminate/support`, `illuminate/http`, `illuminate/database` (see `composer.json`)
+-   Install: `composer install`
 
-    - `APP_KEY`: The key generated in the previous step.
-    - `APP_ENV`: `production`
-    - `APP_DEBUG`: `false`
+## Deployment (Render)
 
-5. Click "Create Web Service" to deploy your application.
+1. Create PostgreSQL on Render, copy internal DB URL.
+2. Fork this repo.
+3. Create Web Service on Render, select Docker, link repo.
+4. Set env vars:
+    ```env
+    APP_KEY=<php artisan key:generate --show>
+    APP_ENV=production
+    APP_DEBUG=false
+    DATABASE_URL=<render_db_url>
+    DB_CONNECTION=pgsqlਮ
+    ```
+5. Deploy, run `php artisan migrate --force`.
 
-Render will automatically build and deploy your Laravel application.
+## Testing
 
-## 📝 Submission Details
+Tested with Postman. Collection: `postman_collection.json` in repo.
 
--   **Live Endpoint**: [https://hng-13-stage0.onrender.com/api/me](https://hng-13-stage0.onrender.com/api/me)
--   **GitHub Repository**: [https://github.com/samthatcode/php-laravel-docker](https://github.com/samthatcode/php-laravel-docker)
--   **Full Name**: Your Full Name
--   **Email**: [youremail@example.com](mailto:version.control.dev@gmail.com)
+-   **Sample Workflow**:
+    1. POST `/strings` (`{"value": "racecar"}`)
+    2. GET `/strings/racecar`
+    3. GET `/strings?is_palindrome=true&min_length=3`
+    4. GET `/strings/filter-by-natural-language?query=single%20word%20palindromic%20strings`
+    5. DELETE `/strings/racecar`
+-   **Note**: Render may have a 1-2 min cold start delay.
+
+## Submission
+
+-   **URL**: [https://hng-i13-backend-task1.onrender.com/api/](https://hng-i13-backend-task1.onrender.com/api/)
+-   **Repo**: [https://github.com/samthatcode/HNG_i13_backend_task1]
+-   **Name**: [Your Full Name]
+-   **Email**: [version.control.dev@gmail.com]
 -   **Stack**: Laravel/PHP
 
-## 📸 Screenshots
+## Contact
 
-![API Response Screenshot](./screenshots/api_response.png)
+Reach out via [version.control.dev@gmail.com] or HNG Slack.
 
-## 📚 Learnings
-
-This project enhanced my understanding of:
-
--   Building RESTful APIs with Laravel.
--   Integrating external APIs to fetch dynamic data.
--   Deploying PHP applications using Docker.
--   Hosting applications on Render.
-
-## 📢 Social Media Post
-
-Check out my detailed post on this project:
-
-👉 [DevTo](https://dev.to/version_control_dev/dynamic-profile-api-1b6n)
-👉 [Twitter](https://twitter.com/samthatcode)
-
-Feel free to reach out for collaborations or discussions!
-
----
-
-Let me know if you need further assistance or modifications to this README!
-
-That's it! Your Laravel 11 app will be live on your Render URL as soon as the build finishes. You can test it out by registering and logging in.
+5. Submit via Slack `/stage-one-backend`.
